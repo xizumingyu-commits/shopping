@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-
 <head>
 
 <meta charset="UTF-8">
@@ -16,7 +15,7 @@
 <!-- PDF -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-<!-- html2canvas -->
+<!-- 截圖 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 <style>
@@ -57,7 +56,7 @@ h1{
 table{
     width:100%;
     border-collapse:collapse;
-    min-width:1250px;
+    min-width:1200px;
 }
 
 th, td{
@@ -93,7 +92,7 @@ th{
 }
 
 .image-column{
-    width:140px;
+    width:160px;
 }
 
 .action-column{
@@ -156,6 +155,7 @@ input[type="checkbox"]{
 .warning{
     color:#ff4d4f;
     font-size:12px;
+    margin-top:4px;
 }
 
 /* 按鈕 */
@@ -182,7 +182,7 @@ input[type="checkbox"]{
     background:#0066cc;
 }
 
-/* 浮動新增 */
+/* 浮動新增按鈕 */
 
 .floating-btn{
     position:fixed;
@@ -225,10 +225,13 @@ input[type="checkbox"]{
     line-height:1.8;
 }
 
-/* 匯出區 */
+/* 匯出按鈕區 */
 
 .export-area{
     margin-bottom:15px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
 }
 
 /* 手機 */
@@ -265,7 +268,7 @@ input[type="checkbox"]{
 <button class="btn export-btn"
         onclick="exportExcel()">
 
-匯出 Excel
+匯出 Excel / Numbers
 
 </button>
 
@@ -399,7 +402,7 @@ input[type="checkbox"]{
 
 </div>
 
-<!-- 浮動新增 -->
+<!-- 浮動新增商品 -->
 
 <button class="floating-btn"
         onclick="addProduct()">
@@ -458,13 +461,16 @@ function calculateTotal(){
         const limit =
             parseInt(limitInput.value) || 1;
 
+        // 限購
+
         if(quantity > limit){
 
             quantity = limit;
 
             quantityInput.value = limit;
 
-            warning.textContent = "超過限購";
+            warning.textContent =
+                "超過限購";
 
         }else{
 
@@ -477,6 +483,8 @@ function calculateTotal(){
             subtotal;
 
         total += subtotal;
+
+        // 確認狀態
 
         if(checkbox.checked){
 
@@ -530,7 +538,8 @@ function addProduct(){
 <input type="number"
        value=""
        min="0"
-       class="price">
+       class="price"
+       placeholder="0">
 
 </td>
 
@@ -539,7 +548,8 @@ function addProduct(){
 <input type="number"
        value=""
        min="0"
-       class="quantity">
+       class="quantity"
+       placeholder="0">
 
 <div class="warning"></div>
 
@@ -550,7 +560,8 @@ function addProduct(){
 <input type="number"
        value=""
        min="1"
-       class="limit">
+       class="limit"
+       placeholder="1">
 
 </td>
 
@@ -695,7 +706,7 @@ function addGift(){
 
 <input type="text"
        class="gift-name"
-       placeholder="滿額禮">
+       placeholder="滿額禮名稱">
 
 每次獲得
 
@@ -763,7 +774,9 @@ function checkGift(total){
             const amount =
                 Math.floor(total / threshold) * count;
 
-            gifts.push(`${name} × ${amount}`);
+            gifts.push(
+                `${name} × ${amount}`
+            );
         }
     });
 
@@ -781,6 +794,118 @@ function checkGift(total){
         result.innerHTML =
             "尚未達到滿額禮門檻";
     }
+}
+
+// 匯出 Excel / Numbers
+
+function exportExcel(){
+
+    const data = [];
+
+    const rows =
+        document.querySelectorAll("#productTable tbody tr");
+
+    rows.forEach(row => {
+
+        data.push({
+
+            "序號":
+                row.querySelector(".index-number").textContent,
+
+            "確認":
+                row.querySelector(".confirm-check").checked
+                ? "✔"
+                : "",
+
+            "商品名稱":
+                row.querySelector('input[type="text"]').value,
+
+            "單價":
+                row.querySelector(".price").value,
+
+            "數量":
+                row.querySelector(".quantity").value,
+
+            "限購":
+                row.querySelector(".limit").value,
+
+            "小計":
+                row.querySelector(".subtotal").textContent
+        });
+    });
+
+    const ws =
+        XLSX.utils.json_to_sheet(data);
+
+    const wb =
+        XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(
+        wb,
+        ws,
+        "商品"
+    );
+
+    XLSX.writeFile(
+        wb,
+        "周邊購物計算器.xlsx"
+    );
+}
+
+// 匯出 PDF
+
+async function exportPDF(){
+
+    const { jsPDF } = window.jspdf;
+
+    const canvas =
+        await html2canvas(
+            document.getElementById("captureArea")
+        );
+
+    const imgData =
+        canvas.toDataURL("image/png");
+
+    const pdf =
+        new jsPDF("p", "mm", "a4");
+
+    const width =
+        190;
+
+    const height =
+        canvas.height * width / canvas.width;
+
+    pdf.addImage(
+        imgData,
+        "PNG",
+        10,
+        10,
+        width,
+        height
+    );
+
+    pdf.save("周邊購物計算器.pdf");
+}
+
+// 匯出圖片
+
+async function exportImage(){
+
+    const canvas =
+        await html2canvas(
+            document.getElementById("captureArea")
+        );
+
+    const link =
+        document.createElement("a");
+
+    link.download =
+        "周邊購物計算器.png";
+
+    link.href =
+        canvas.toDataURL();
+
+    link.click();
 }
 
 // 綁定事件
@@ -809,114 +934,6 @@ function addEventListeners(){
             calculateTotal
         );
     });
-}
-
-// Excel
-
-function exportExcel(){
-
-    const wb = XLSX.utils.book_new();
-
-    let data = [];
-
-    data.push([
-        "序號",
-        "商品名稱",
-        "單價",
-        "數量",
-        "限購",
-        "小計"
-    ]);
-
-    const rows =
-        document.querySelectorAll("#productTable tbody tr");
-
-    rows.forEach(row => {
-
-        data.push([
-
-            row.querySelector(".index-number").textContent,
-
-            row.querySelector('input[type="text"]').value,
-
-            row.querySelector(".price").value,
-
-            row.querySelector(".quantity").value,
-
-            row.querySelector(".limit").value,
-
-            row.querySelector(".subtotal").textContent
-        ]);
-    });
-
-    const ws =
-        XLSX.utils.aoa_to_sheet(data);
-
-    XLSX.utils.book_append_sheet(
-        wb,
-        ws,
-        "商品清單"
-    );
-
-    XLSX.writeFile(
-        wb,
-        "商品清單.xlsx"
-    );
-}
-
-// PDF
-
-async function exportPDF(){
-
-    const { jsPDF } = window.jspdf;
-
-    const canvas =
-        await html2canvas(
-            document.getElementById("captureArea")
-        );
-
-    const imgData =
-        canvas.toDataURL("image/png");
-
-    const pdf =
-        new jsPDF("p", "mm", "a4");
-
-    const width =
-        pdf.internal.pageSize.getWidth();
-
-    const height =
-        canvas.height * width / canvas.width;
-
-    pdf.addImage(
-        imgData,
-        "PNG",
-        0,
-        0,
-        width,
-        height
-    );
-
-    pdf.save("商品清單.pdf");
-}
-
-// 圖片
-
-async function exportImage(){
-
-    const canvas =
-        await html2canvas(
-            document.getElementById("captureArea")
-        );
-
-    const link =
-        document.createElement("a");
-
-    link.download = "商品清單.png";
-
-    link.href =
-        canvas.toDataURL();
-
-    link.click();
 }
 
 // 儲存
@@ -969,5 +986,4 @@ loadData();
 </script>
 
 </body>
-
 </html>
